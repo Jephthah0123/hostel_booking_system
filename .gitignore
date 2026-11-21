@@ -1,0 +1,6 @@
+/config/email.php
+/config/database.php
+/config/test_connection.php
+/vendor/
+/assets/uploads/authorization/
+/super_admin/setup.php
