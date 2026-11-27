@@ -3,6 +3,7 @@
 session_start();
 
 require_once "../config/database.php";
+require_once "../includes/send_email.php";
 
 // Ensure the user is logged in as a student
 if (
@@ -15,7 +16,6 @@ if (
 }
 
 $message = "";
-$success = false;
 
 $room_id = filter_input(INPUT_GET, "room_id", FILTER_VALIDATE_INT);
 
@@ -46,7 +46,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
         $conn->beginTransaction();
 
-        // Lock the room while checking available spaces
+        // Lock the room and retrieve hostel administrator details
         $sql = "SELECT
                     r.room_id,
                     r.room_number,
@@ -55,12 +55,17 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                     r.capacity,
                     r.availability_status,
                     h.hostel_name,
-                    h.hostel_status
+                    h.hostel_status,
+                    u.full_name AS admin_name,
+                    u.email AS admin_email
 
                 FROM rooms r
 
                 INNER JOIN hostels h
                     ON r.hostel_id = h.hostel_id
+
+                INNER JOIN users u
+                    ON h.administrator_id = u.user_id
 
                 WHERE r.room_id = ?
 
@@ -76,9 +81,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             $room["hostel_status"] !== "approved" ||
             $room["availability_status"] !== "available"
         ) {
-
             throw new Exception("This room is no longer available.");
-
         }
 
         // Check whether the student already has an active application
@@ -89,16 +92,17 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 AND booking_status IN ('pending', 'approved', 'confirmed')";
 
         $stmt = $conn->prepare($sql);
-        $stmt->execute([$_SESSION["user_id"], $room_id]);
+        $stmt->execute([
+            $_SESSION["user_id"],
+            $room_id
+        ]);
 
         $existing_booking = (int)$stmt->fetchColumn();
 
         if ($existing_booking > 0) {
-
             throw new Exception(
                 "You already have an active application for this room."
             );
-
         }
 
         // Count occupied spaces
@@ -115,12 +119,24 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         $available = (int)$room["capacity"] - $occupied;
 
         if ($available <= 0) {
-
             throw new Exception("Sorry, this room is fully occupied.");
-
         }
 
-        // Submit application
+        // Retrieve student details
+        $sql = "SELECT full_name, email
+                FROM users
+                WHERE user_id = ?";
+
+        $stmt = $conn->prepare($sql);
+        $stmt->execute([$_SESSION["user_id"]]);
+
+        $student = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        if (!$student) {
+            throw new Exception("Student account could not be found.");
+        }
+
+        // Submit booking application
         $sql = "INSERT INTO booking_applications
                 (student_id, room_id, booking_status)
                 VALUES (?, ?, 'pending')";
@@ -132,7 +148,102 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             $room_id
         ]);
 
+        // Commit booking before sending notification
         $conn->commit();
+
+        // Send notification to the responsible Hostel Admin
+        try {
+
+            $adminEmail = trim($room["admin_email"]);
+            $adminName = $room["admin_name"];
+
+            if (!filter_var($adminEmail, FILTER_VALIDATE_EMAIL)) {
+
+                error_log(
+                    "Booking notification failed: Invalid administrator email address. " .
+                    "Room ID: " . $room_id
+                );
+
+            } else {
+
+                $subject = "New Hostel Booking Application Received";
+
+                $htmlBody = "
+                    <h2>New Booking Application</h2>
+
+                    <p>Hello " . htmlspecialchars($adminName) . ",</p>
+
+                    <p>A student has submitted a new booking application for your hostel.</p>
+
+                    <h3>Student Details</h3>
+                    <p><strong>Name:</strong> " . htmlspecialchars($student["full_name"]) . "</p>
+                    <p><strong>Email:</strong> " . htmlspecialchars($student["email"]) . "</p>
+
+                    <h3>Booking Details</h3>
+                    <p><strong>Hostel:</strong> " . htmlspecialchars($room["hostel_name"]) . "</p>
+                    <p><strong>Room Number:</strong> " . htmlspecialchars($room["room_number"]) . "</p>
+                    <p><strong>Room Type:</strong> " . htmlspecialchars($room["room_type"]) . "</p>
+                    <p><strong>Room Price:</strong> GH₵" . number_format((float)$room["price"], 2) . "</p>
+                    <p><strong>Status:</strong> Pending</p>
+
+                    <p>Please log in to your dashboard to review this application.</p>
+                ";
+
+                $plainText = "
+New Booking Application
+
+Hello " . $adminName . ",
+
+A student has submitted a new booking application.
+
+Student Name: " . $student["full_name"] . "
+Student Email: " . $student["email"] . "
+
+Hostel: " . $room["hostel_name"] . "
+Room Number: " . $room["room_number"] . "
+Room Type: " . $room["room_type"] . "
+Room Price: GH₵" . number_format((float)$room["price"], 2) . "
+
+Status: Pending
+
+Please log in to your dashboard to review this application.
+                ";
+
+                $emailSent = sendEmail(
+                    $adminEmail,
+                    $adminName,
+                    $subject,
+                    $htmlBody,
+                    $plainText
+                );
+
+                if ($emailSent) {
+
+                    error_log(
+                        "Booking notification accepted by email server. " .
+                        "Recipient: " . $adminEmail .
+                        " | Room ID: " . $room_id
+                    );
+
+                } else {
+
+                    error_log(
+                        "Booking notification failed. " .
+                        "Recipient: " . $adminEmail .
+                        " | Room ID: " . $room_id
+                    );
+
+                }
+            }
+
+        } catch (Throwable $emailError) {
+
+            error_log(
+                "Booking notification error: " .
+                $emailError->getMessage()
+            );
+
+        }
 
         // Clear remembered room selection
         unset($_SESSION["selected_room_id"]);
@@ -227,7 +338,6 @@ $available = max(
             </div>
 
         <?php endif; ?>
-
 
         <p>
             <strong>Hostel:</strong>

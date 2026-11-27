@@ -3,6 +3,7 @@
 session_start();
 
 require_once "../config/database.php";
+require_once "../includes/send_email.php";
 
 // Protect the page
 if (
@@ -159,18 +160,24 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 !$current_booking ||
                 $current_booking["booking_status"] !== "approved"
             ) {
-                throw new Exception("This booking is no longer eligible for confirmation.");
+                throw new Exception(
+                    "This booking is no longer eligible for confirmation."
+                );
             }
 
             // Ensure a payment record does not already exist
             $stmt = $conn->prepare(
-                "SELECT payment_id FROM physical_payment_records WHERE booking_id = ?"
+                "SELECT payment_id
+                 FROM physical_payment_records
+                 WHERE booking_id = ?"
             );
 
             $stmt->execute([$booking_id]);
 
             if ($stmt->fetch()) {
-                throw new Exception("A payment record already exists for this booking.");
+                throw new Exception(
+                    "A payment record already exists for this booking."
+                );
             }
 
             // Record physical payment
@@ -207,7 +214,104 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 throw new Exception("Booking confirmation failed.");
             }
 
+            // Save payment and booking confirmation
             $conn->commit();
+
+
+            // Send confirmation email to student
+            try {
+
+                $payment_amount = (float) $current_booking["price"];
+
+                $subject = "Your Hostel Booking Is Now Confirmed";
+
+                $referenceText = $payment_reference !== ""
+                    ? htmlspecialchars($payment_reference)
+                    : "Not provided";
+
+                $htmlBody = "
+                    <h2>Hostel Booking Confirmed</h2>
+
+                    <p>Hello " . htmlspecialchars($booking["student_name"]) . ",</p>
+
+                    <p>Your physical payment has been recorded successfully, and your hostel booking is now confirmed.</p>
+
+                    <h3>Booking Details</h3>
+
+                    <p><strong>Booking ID:</strong> " . (int)$booking["booking_id"] . "</p>
+
+                    <p><strong>Hostel:</strong> " . htmlspecialchars($booking["hostel_name"]) . "</p>
+
+                    <p><strong>Room Number:</strong> " . htmlspecialchars($booking["room_number"]) . "</p>
+
+                    <p><strong>Room Type:</strong> " . htmlspecialchars($booking["room_type"]) . "</p>
+
+                    <h3>Payment Details</h3>
+
+                    <p><strong>Amount Paid:</strong> GH₵" . number_format($payment_amount, 2) . "</p>
+
+                    <p><strong>Payment Reference:</strong> " . $referenceText . "</p>
+
+                    <p><strong>Booking Status:</strong> Confirmed</p>
+
+                    <p>Thank you for using the Hostel Booking System. We wish you a pleasant stay.</p>
+                ";
+
+                $plainText = "
+Hello " . $booking["student_name"] . ",
+
+Your physical payment has been recorded successfully, and your hostel booking is now confirmed.
+
+Booking Details:
+
+Booking ID: " . $booking["booking_id"] . "
+Hostel: " . $booking["hostel_name"] . "
+Room Number: " . $booking["room_number"] . "
+Room Type: " . $booking["room_type"] . "
+
+Payment Details:
+
+Amount Paid: GH₵" . number_format($payment_amount, 2) . "
+Payment Reference: " . ($payment_reference !== "" ? $payment_reference : "Not provided") . "
+
+Booking Status: Confirmed
+
+Thank you for using the Hostel Booking System. We wish you a pleasant stay.
+                ";
+
+                $emailSent = sendEmail(
+                    $booking["student_email"],
+                    $booking["student_name"],
+                    $subject,
+                    $htmlBody,
+                    $plainText
+                );
+
+                if ($emailSent) {
+
+                    error_log(
+                        "Booking confirmation email sent to: " .
+                        $booking["student_email"]
+                    );
+
+                } else {
+
+                    error_log(
+                        "Booking confirmation email failed for: " .
+                        $booking["student_email"]
+                    );
+
+                }
+
+            } catch (Throwable $emailError) {
+
+                error_log(
+                    "Booking confirmation email error: " .
+                    $emailError->getMessage()
+                );
+
+            }
+
 
             header(
                 "Location: booking_applications.php?hostel_id=" .
@@ -341,14 +445,12 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         GH₵<?php echo number_format((float)$booking["price"], 2); ?>
     </p>
 
-
     <hr>
 
     <p>
         Only continue after the student has physically inspected the room
         and you have verified that payment has been received.
     </p>
-
 
     <?php if (!empty($error)): ?>
 
@@ -357,7 +459,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         </div>
 
     <?php endif; ?>
-
 
     <form method="POST" action="confirm_booking.php">
 

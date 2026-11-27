@@ -1,6 +1,7 @@
 <?php
 
 require_once "../config/database.php";
+require_once "../includes/send_email.php";
 
 $message = "";
 $message_type = "";
@@ -68,8 +69,55 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
                     $hashed_password
                 ]);
 
-                $message = "Registration successful! You can now log in.";
-                $message_type = "success";
+                // Send welcome email after successful registration
+                $subject = "Welcome to the USTED Hostel Booking System";
+
+                $htmlBody = "
+                    <html>
+                    <body>
+                        <h2>Welcome, " . htmlspecialchars($full_name, ENT_QUOTES, 'UTF-8') . "!</h2>
+
+                        <p>Your student account has been created successfully.</p>
+
+                        <p>You can now log in to the USTED Hostel Booking System
+                        to browse available hostels and submit booking applications.</p>
+
+                        <p>Thank you for using our platform.</p>
+
+                        <p><strong>USTED Hostel Booking System</strong></p>
+                    </body>
+                    </html>
+                ";
+
+                $plainText = "Welcome, $full_name!
+
+Your student account has been created successfully.
+
+You can now log in to the USTED Hostel Booking System to browse available hostels and submit booking applications.
+
+Thank you for using our platform.
+
+USTED Hostel Booking System";
+
+                $emailSent = sendEmail(
+                    $email,
+                    $full_name,
+                    $subject,
+                    $htmlBody,
+                    $plainText
+                );
+
+                if ($emailSent) {
+
+                    $message = "Registration successful! A welcome email has been sent to your email address. You can now log in.";
+                    $message_type = "success";
+
+                } else {
+
+                    $message = "Your account was created successfully, but we could not send the welcome email. You can still log in.";
+                    $message_type = "success";
+
+                }
 
             }
 

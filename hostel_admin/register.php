@@ -1,6 +1,7 @@
 <?php
 
 require_once "../config/database.php";
+require_once "../includes/send_email.php";
 
 $message = "";
 $message_type = "";
@@ -78,6 +79,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             $message_type = "error";
 
         } else {
+
+            $destination = null;
 
             try {
 
@@ -165,7 +168,89 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
                     $conn->commit();
 
-                    $message = "Application submitted successfully! Your account is awaiting Super Administrator approval.";
+                    // Send application confirmation email
+                    $subject = "Hostel Administrator Application Received";
+
+                    $safe_name = htmlspecialchars(
+                        $full_name,
+                        ENT_QUOTES,
+                        'UTF-8'
+                    );
+
+                    $safe_hostel = htmlspecialchars(
+                        $hostel_name,
+                        ENT_QUOTES,
+                        'UTF-8'
+                    );
+
+                    $htmlBody = "
+                        <html>
+                        <body>
+                            <h2>Hello, {$safe_name}!</h2>
+
+                            <p>Your Hostel Administrator application has been
+                            submitted successfully.</p>
+
+                            <p><strong>Hostel name:</strong> {$safe_hostel}</p>
+
+                            <p>Your administrator account and hostel listing
+                            are currently awaiting Super Administrator review.</p>
+
+                            <p>You will receive another notification when
+                            a decision has been made about your application.</p>
+
+                            <p>Thank you for registering with us.</p>
+
+                            <p><strong>USTED Hostel Booking System</strong></p>
+                        </body>
+                        </html>
+                    ";
+
+                    $plainText = "Hello, $full_name!
+
+Your Hostel Administrator application has been submitted successfully.
+
+Hostel name: $hostel_name
+
+Your administrator account and hostel listing are currently awaiting Super Administrator review.
+
+You will receive another notification when a decision has been made about your application.
+
+Thank you for registering with us.
+
+USTED Hostel Booking System";
+
+                    $emailSent = false;
+
+                    try {
+
+                        $emailSent = sendEmail(
+                            $email,
+                            $full_name,
+                            $subject,
+                            $htmlBody,
+                            $plainText
+                        );
+
+                    } catch (Throwable $emailError) {
+
+                        error_log(
+                            "Hostel Admin registration email failed: " .
+                            $emailError->getMessage()
+                        );
+
+                    }
+
+                    if ($emailSent) {
+
+                        $message = "Application submitted successfully! A confirmation email has been sent to your email address. Your account is awaiting Super Administrator approval.";
+
+                    } else {
+
+                        $message = "Application submitted successfully! However, we could not send the confirmation email. Your application is still awaiting Super Administrator approval.";
+
+                    }
+
                     $message_type = "success";
 
                 }
@@ -176,7 +261,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                     $conn->rollBack();
                 }
 
-                if (isset($destination) && file_exists($destination)) {
+                if ($destination && file_exists($destination)) {
                     unlink($destination);
                 }
 
@@ -224,7 +309,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
             <?php endif; ?>
 
-
             <form method="POST" enctype="multipart/form-data">
 
                 <h3>Personal Information</h3>
@@ -269,7 +353,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
                 </div>
 
-
                 <h3>Hostel Information</h3>
 
                 <div class="form-group">
@@ -304,7 +387,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
                 </div>
 
-
                 <h3>Authorization Evidence</h3>
 
                 <div class="form-group">
@@ -323,7 +405,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                     </small>
 
                 </div>
-
 
                 <button type="submit" class="register-btn">
                     Submit Application
