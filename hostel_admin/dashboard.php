@@ -14,7 +14,7 @@ if (
     exit();
 }
 
-$admin_id = $_SESSION["user_id"];
+$admin_id = (int) $_SESSION["user_id"];
 
 // Verify that the administrator is still approved and active
 $sql = "SELECT u.account_status, a.application_status
@@ -106,6 +106,15 @@ $hostels = $stmt->fetchAll(PDO::FETCH_ASSOC);
     <p>Welcome to your Hostel Administrator Dashboard.</p>
 
 
+    <?php if (isset($_GET["success"])): ?>
+
+        <p class="approved-message">
+            <?php echo htmlspecialchars($_GET["success"]); ?>
+        </p>
+
+    <?php endif; ?>
+
+
     <h2>Your Hostels</h2>
 
     <?php if (count($hostels) > 0): ?>
@@ -151,20 +160,35 @@ $hostels = $stmt->fetchAll(PDO::FETCH_ASSOC);
                     <?php elseif ($hostel["hostel_status"] === "pending"): ?>
 
                         <p class="pending-message">
-                            Your hostel listing is awaiting approval.
+                            Your hostel listing is awaiting Super Admin approval.
                         </p>
 
-                    <?php else: ?>
+                    <?php elseif ($hostel["hostel_status"] === "draft"): ?>
+
+                        <p class="pending-message">
+                            Your hostel listing is saved as a draft.
+                            Complete your information and submit it for approval.
+                        </p>
+
+                    <?php elseif ($hostel["hostel_status"] === "rejected"): ?>
 
                         <p class="pending-message">
                             Your hostel listing has been rejected.
-                            Please contact the Super Administrator.
+                            You can update the information and submit it again.
                         </p>
 
                     <?php endif; ?>
 
 
                     <div class="hostel-management-actions">
+
+                        <a
+                            href="manage_hostel.php?hostel_id=<?php echo (int)$hostel["hostel_id"]; ?>"
+                            class="manage-rooms-button"
+                        >
+                            Manage Hostel
+                        </a>
+
 
                         <a
                             href="manage_rooms.php?hostel_id=<?php echo (int)$hostel["hostel_id"]; ?>"

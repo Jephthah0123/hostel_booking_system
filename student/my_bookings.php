@@ -14,36 +14,53 @@ if (
     exit();
 }
 
+// Create CSRF token if it does not exist
+if (empty($_SESSION["csrf_token"])) {
+    $_SESSION["csrf_token"] = bin2hex(random_bytes(32));
+}
+
 // Retrieve student's booking applications
-$sql = "SELECT
-            b.booking_id,
-            b.application_date,
-            b.booking_status,
+$bookings = [];
+$error_message = "";
 
-            r.room_number,
-            r.room_type,
-            r.price,
+try {
 
-            h.hostel_name,
-            h.location
+    $sql = "SELECT
+                b.booking_id,
+                b.application_date,
+                b.booking_status,
 
-        FROM booking_applications b
+                r.room_number,
+                r.room_type,
+                r.price,
 
-        INNER JOIN rooms r
-            ON b.room_id = r.room_id
+                h.hostel_name,
+                h.location
 
-        INNER JOIN hostels h
-            ON r.hostel_id = h.hostel_id
+            FROM booking_applications b
 
-        WHERE b.student_id = ?
+            INNER JOIN rooms r
+                ON b.room_id = r.room_id
 
-        ORDER BY b.application_date DESC";
+            INNER JOIN hostels h
+                ON r.hostel_id = h.hostel_id
 
-$stmt = $conn->prepare($sql);
+            WHERE b.student_id = ?
 
-$stmt->execute([$_SESSION["user_id"]]);
+            ORDER BY b.application_date DESC";
 
-$bookings = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    $stmt = $conn->prepare($sql);
+
+    $stmt->execute([$_SESSION["user_id"]]);
+
+    $bookings = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+} catch (Throwable $e) {
+
+    error_log("My Bookings Error: " . $e->getMessage());
+
+    $error_message = "Unable to retrieve your bookings at the moment. Please try again later.";
+}
 
 
 // Status messages
@@ -95,7 +112,13 @@ if (isset($_GET["cancelled"])) {
         <?php endif; ?>
 
 
-        <?php if (count($bookings) > 0): ?>
+        <?php if (!empty($error_message)): ?>
+
+            <div class="message">
+                <?php echo htmlspecialchars($error_message); ?>
+            </div>
+
+        <?php elseif (count($bookings) > 0): ?>
 
             <?php foreach ($bookings as $booking): ?>
 
@@ -127,16 +150,20 @@ if (isset($_GET["cancelled"])) {
 
                     <p>
                         <strong>Application Date:</strong>
-                        <?php echo htmlspecialchars($booking["application_date"]); ?>
+                        <?php
+                        echo htmlspecialchars(
+                            date("d M Y, h:i A", strtotime($booking["application_date"]))
+                        );
+                        ?>
                     </p>
 
                     <p>
                         <strong>Status:</strong>
-
-                        <?php echo htmlspecialchars(
+                        <?php
+                        echo htmlspecialchars(
                             ucfirst($booking["booking_status"])
-                        ); ?>
-
+                        );
+                        ?>
                     </p>
 
 
@@ -163,7 +190,7 @@ if (isset($_GET["cancelled"])) {
                             <input
                                 type="hidden"
                                 name="csrf_token"
-                                value="<?php echo htmlspecialchars($_SESSION["csrf_token"] ?? ''); ?>"
+                                value="<?php echo htmlspecialchars($_SESSION["csrf_token"]); ?>"
                             >
 
                             <button

@@ -17,18 +17,27 @@ if (
 $admin_id = (int) $_SESSION["user_id"];
 
 // Verify administrator account and application status
-$sql = "SELECT u.account_status, a.application_status
-        FROM users u
-        INNER JOIN administrator_applications a
-        ON u.user_id = a.user_id
-        WHERE u.user_id = ?
-        ORDER BY a.application_id DESC
-        LIMIT 1";
+try {
 
-$stmt = $conn->prepare($sql);
-$stmt->execute([$admin_id]);
+    $sql = "SELECT u.account_status, a.application_status
+            FROM users u
+            INNER JOIN administrator_applications a
+                ON u.user_id = a.user_id
+            WHERE u.user_id = ?
+            ORDER BY a.application_id DESC
+            LIMIT 1";
 
-$admin = $stmt->fetch(PDO::FETCH_ASSOC);
+    $stmt = $conn->prepare($sql);
+    $stmt->execute([$admin_id]);
+
+    $admin = $stmt->fetch(PDO::FETCH_ASSOC);
+
+} catch (Throwable $e) {
+
+    error_log("Booking Applications Admin Check Error: " . $e->getMessage());
+
+    die("Unable to verify your administrator account. Please try again later.");
+}
 
 if (
     !$admin ||
@@ -47,6 +56,7 @@ if (empty($_SESSION["csrf_token"])) {
     $_SESSION["csrf_token"] = bin2hex(random_bytes(32));
 }
 
+// Validate hostel ID
 $hostel_id = filter_input(INPUT_GET, "hostel_id", FILTER_VALIDATE_INT);
 
 if (!$hostel_id || $hostel_id < 1) {
@@ -54,77 +64,101 @@ if (!$hostel_id || $hostel_id < 1) {
 }
 
 // Verify that this hostel belongs to the logged-in administrator
-$sql = "SELECT *
-        FROM hostels
-        WHERE hostel_id = ?
-        AND administrator_id = ?
-        AND hostel_status = 'approved'";
+try {
 
-$stmt = $conn->prepare($sql);
-$stmt->execute([$hostel_id, $admin_id]);
+    $sql = "SELECT *
+            FROM hostels
+            WHERE hostel_id = ?
+            AND administrator_id = ?
+            AND hostel_status = 'approved'";
 
-$hostel = $stmt->fetch(PDO::FETCH_ASSOC);
+    $stmt = $conn->prepare($sql);
+    $stmt->execute([$hostel_id, $admin_id]);
+
+    $hostel = $stmt->fetch(PDO::FETCH_ASSOC);
+
+} catch (Throwable $e) {
+
+    error_log("Booking Applications Hostel Check Error: " . $e->getMessage());
+
+    die("Unable to retrieve hostel details. Please try again later.");
+}
 
 if (!$hostel) {
     die("Hostel not found, not approved, or you are not authorized to manage it.");
 }
 
 // Get all booking applications for this hostel
-$sql = "SELECT
-            b.booking_id,
-            b.application_date,
-            b.booking_status,
-
-            u.full_name AS student_name,
-            u.email AS student_email,
-            u.phone AS student_phone,
-
-            r.room_number,
-            r.room_type,
-            r.price,
-            r.capacity,
-
-            (
-                SELECT COUNT(*)
-                FROM booking_applications occupied
-                WHERE occupied.room_id = r.room_id
-                AND occupied.booking_status IN ('approved', 'confirmed')
-            ) AS occupied_spaces
-
-        FROM booking_applications b
-
-        INNER JOIN users u
-            ON b.student_id = u.user_id
-
-        INNER JOIN rooms r
-            ON b.room_id = r.room_id
-
-        WHERE r.hostel_id = ?
-
-        ORDER BY
-            CASE b.booking_status
-                WHEN 'pending' THEN 1
-                WHEN 'approved' THEN 2
-                WHEN 'confirmed' THEN 3
-                WHEN 'rejected' THEN 4
-                WHEN 'cancelled' THEN 5
-            END,
-            b.application_date DESC";
-
-$stmt = $conn->prepare($sql);
-$stmt->execute([$hostel_id]);
-
-$bookings = $stmt->fetchAll(PDO::FETCH_ASSOC);
-
-// Count pending applications
+$bookings = [];
 $pending_count = 0;
+$error_message = "";
 
-foreach ($bookings as $booking) {
-    if ($booking["booking_status"] === "pending") {
-        $pending_count++;
+try {
+
+    $sql = "SELECT
+                b.booking_id,
+                b.application_date,
+                b.booking_status,
+
+                u.full_name AS student_name,
+                u.email AS student_email,
+                u.phone AS student_phone,
+
+                r.room_number,
+                r.room_type,
+                r.price,
+                r.capacity,
+
+                (
+                    SELECT COUNT(*)
+                    FROM booking_applications occupied
+                    WHERE occupied.room_id = r.room_id
+                    AND occupied.booking_status IN ('approved', 'confirmed')
+                ) AS occupied_spaces
+
+            FROM booking_applications b
+
+            INNER JOIN users u
+                ON b.student_id = u.user_id
+
+            INNER JOIN rooms r
+                ON b.room_id = r.room_id
+
+            WHERE r.hostel_id = ?
+
+            ORDER BY
+                CASE b.booking_status
+                    WHEN 'pending' THEN 1
+                    WHEN 'approved' THEN 2
+                    WHEN 'confirmed' THEN 3
+                    WHEN 'rejected' THEN 4
+                    WHEN 'cancelled' THEN 5
+                    ELSE 6
+                END,
+                b.application_date DESC";
+
+    $stmt = $conn->prepare($sql);
+    $stmt->execute([$hostel_id]);
+
+    $bookings = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+    // Count pending applications
+    foreach ($bookings as $booking) {
+
+        if ($booking["booking_status"] === "pending") {
+            $pending_count++;
+        }
+
     }
+
+} catch (Throwable $e) {
+
+    error_log("Booking Applications Retrieval Error: " . $e->getMessage());
+
+    $error_message = "Unable to retrieve booking applications at the moment.";
 }
 
+// Status messages
 $message = $_GET["message"] ?? "";
 $error = $_GET["error"] ?? "";
 
@@ -170,6 +204,7 @@ $error = $_GET["error"] ?? "";
         }
 
         .action-button {
+            display: inline-block;
             padding: 10px 16px;
             border: none;
             border-radius: 5px;
@@ -196,14 +231,18 @@ $error = $_GET["error"] ?? "";
 
         .success-message {
             background: #d1e7dd;
+            color: #0f5132;
             padding: 12px;
             margin-bottom: 15px;
+            border-radius: 5px;
         }
 
         .error-message {
             background: #f8d7da;
+            color: #842029;
             padding: 12px;
             margin-bottom: 15px;
+            border-radius: 5px;
         }
 
     </style>
@@ -227,7 +266,7 @@ $error = $_GET["error"] ?? "";
 
     <p>
         Pending Applications:
-        <strong><?php echo $pending_count; ?></strong>
+        <strong><?php echo (int)$pending_count; ?></strong>
     </p>
 
     <p>
@@ -251,6 +290,15 @@ $error = $_GET["error"] ?? "";
 
         <div class="success-message">
             Payment recorded and booking confirmed successfully.
+        </div>
+
+    <?php endif; ?>
+
+
+    <?php if (!empty($error_message)): ?>
+
+        <div class="error-message">
+            <?php echo htmlspecialchars($error_message); ?>
         </div>
 
     <?php endif; ?>
@@ -290,7 +338,7 @@ $error = $_GET["error"] ?? "";
 
                 <p>
                     <strong>Phone:</strong>
-                    <?php echo htmlspecialchars($booking["student_phone"]); ?>
+                    <?php echo htmlspecialchars((string)($booking["student_phone"] ?? "")); ?>
                 </p>
 
                 <hr>
@@ -426,7 +474,7 @@ $error = $_GET["error"] ?? "";
 
         <?php endforeach; ?>
 
-    <?php else: ?>
+    <?php elseif (empty($error_message)): ?>
 
         <p>No booking applications have been submitted for this hostel yet.</p>
 

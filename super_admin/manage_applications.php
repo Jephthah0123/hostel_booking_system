@@ -17,8 +17,11 @@ if (
 
 // Verify Super Administrator is active
 $stmt = $conn->prepare(
-    "SELECT account_status FROM users
-     WHERE user_id = ? AND role = 'super_admin'"
+    "SELECT account_status
+     FROM users
+     WHERE user_id = ?
+     AND role = 'super_admin'
+     LIMIT 1"
 );
 
 $stmt->execute([$_SESSION["user_id"]]);
@@ -27,6 +30,7 @@ $super_admin = $stmt->fetch(PDO::FETCH_ASSOC);
 if (!$super_admin || $super_admin["account_status"] !== "active") {
     $_SESSION = [];
     session_destroy();
+
     header("Location: login.php");
     exit();
 }
@@ -127,7 +131,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             $send_notification = true;
 
             $message = "Administrator application approved successfully.";
-
         }
 
         // REJECT ADMINISTRATOR
@@ -178,7 +181,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             $send_notification = true;
 
             $message = "Administrator application rejected.";
-
         }
 
         // SUSPEND ADMINISTRATOR
@@ -210,25 +212,79 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             $stmt = $conn->prepare(
                 "UPDATE users
                  SET account_status = 'suspended'
-                 WHERE user_id = ?"
+                 WHERE user_id = ?
+                 AND role = 'hostel_admin'"
             );
 
             $stmt->execute([$administrator_id]);
 
             $message = "Administrator account suspended successfully.";
+        }
 
+        // REACTIVATE ADMINISTRATOR
+        elseif ($action === "reactivate" && $administrator_id) {
+
+            if ($administrator_id === (int) $_SESSION["user_id"]) {
+                throw new Exception(
+                    "Invalid administrator account."
+                );
+            }
+
+            $stmt = $conn->prepare(
+                "SELECT
+                    u.user_id,
+                    u.account_status,
+                    u.full_name
+                 FROM users u
+                 WHERE u.user_id = ?
+                 AND u.role = 'hostel_admin'
+                 AND u.account_status = 'suspended'
+                 AND EXISTS (
+                     SELECT 1
+                     FROM administrator_applications aa
+                     WHERE aa.user_id = u.user_id
+                     AND aa.application_status = 'approved'
+                 )
+                 FOR UPDATE"
+            );
+
+            $stmt->execute([$administrator_id]);
+            $administrator = $stmt->fetch(PDO::FETCH_ASSOC);
+
+            if (!$administrator) {
+                throw new Exception(
+                    "Administrator cannot be reactivated. Check the account status and approved application."
+                );
+            }
+
+            $stmt = $conn->prepare(
+                "UPDATE users
+                 SET account_status = 'active'
+                 WHERE user_id = ?
+                 AND role = 'hostel_admin'
+                 AND account_status = 'suspended'"
+            );
+
+            $stmt->execute([$administrator_id]);
+
+            if ($stmt->rowCount() !== 1) {
+                throw new Exception(
+                    "The administrator account could not be reactivated."
+                );
+            }
+
+            $message = "Administrator account reactivated successfully. The administrator can now log in again.";
         }
 
         else {
 
             throw new Exception("Invalid management action.");
-
         }
 
-        // Complete the database operation first
+        // Complete database operation first
         $conn->commit();
 
-        // SEND EMAIL AFTER THE DATABASE TRANSACTION
+        // SEND EMAIL AFTER DATABASE TRANSACTION
         if ($send_notification) {
 
             if ($action === "approve") {
@@ -242,7 +298,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
                     <p>We are pleased to inform you that your Hostel Administrator application has been approved.</p>
 
-                    <p>Your administrator account is now active. You can log in to the Hostel Booking System using your registered email address and password.</p>
+                    <p>Your administrator account is now active. You can log in using your registered email address and password.</p>
 
                     <p>Thank you for joining our platform.</p>
 
@@ -254,7 +310,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
                     Your Hostel Administrator application has been approved.
 
-                    Your administrator account is now active. You can log in to the Hostel Booking System using your registered email address and password.
+                    Your administrator account is now active.
 
                     Thank you.
 
@@ -270,7 +326,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
                     <p>Dear " . htmlspecialchars($administrator_name, ENT_QUOTES, 'UTF-8') . ",</p>
 
-                    <p>Thank you for applying to become a Hostel Administrator on our platform.</p>
+                    <p>Thank you for applying to become a Hostel Administrator.</p>
 
                     <p>After reviewing your application, we regret to inform you that it has not been approved.</p>
 
@@ -282,9 +338,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 $plainText = "
                     Dear $administrator_name,
 
-                    Thank you for applying to become a Hostel Administrator.
-
-                    After reviewing your application, we regret to inform you that it has not been approved.
+                    Your Hostel Administrator application has not been approved.
 
                     Thank you for your interest.
 
@@ -301,24 +355,23 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             );
 
             if ($email_sent) {
-
                 $email_message = " Notification email sent successfully.";
-
             } else {
-
                 $email_message = " However, the notification email could not be sent. The database action was still completed.";
-
             }
         }
 
-    } catch (Exception $e) {
+    } catch (Throwable $e) {
 
         if ($conn->inTransaction()) {
             $conn->rollBack();
         }
 
-        $message = $e->getMessage();
+        error_log("Super Admin Management Error: " . $e->getMessage());
 
+        $message = $e instanceof Exception
+            ? $e->getMessage()
+            : "An unexpected error occurred while processing the request.";
     }
 
     $_SESSION["management_message"] = $message . $email_message;

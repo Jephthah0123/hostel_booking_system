@@ -251,19 +251,28 @@ Please log in to your dashboard to review this application.
         header("Location: my_bookings.php?success=1");
         exit();
 
-    } catch (Exception $e) {
+    } catch (Throwable $e) {
 
         if ($conn->inTransaction()) {
             $conn->rollBack();
         }
 
-        $message = $e->getMessage();
+        error_log(
+            "Booking application error: " .
+            $e->getMessage()
+        );
+
+        $message = $e instanceof Exception
+            ? $e->getMessage()
+            : "An unexpected error occurred. Please try again.";
 
     }
 
 }
 
+
 // Retrieve room information for display
+// Only approved hostel listings can be viewed by students.
 $sql = "SELECT
             r.room_id,
             r.room_number,
@@ -287,7 +296,8 @@ $sql = "SELECT
         INNER JOIN hostels h
             ON r.hostel_id = h.hostel_id
 
-        WHERE r.room_id = ?";
+        WHERE r.room_id = ?
+        AND h.hostel_status = 'approved'";
 
 $stmt = $conn->prepare($sql);
 $stmt->execute([$room_id]);
@@ -295,7 +305,7 @@ $stmt->execute([$room_id]);
 $room = $stmt->fetch(PDO::FETCH_ASSOC);
 
 if (!$room) {
-    die("Room not found.");
+    die("Room not found or this hostel is not available for booking.");
 }
 
 $available = max(

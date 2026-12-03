@@ -1,10 +1,17 @@
 <?php
 
+session_start();
+
 require_once "../config/database.php";
 require_once "../includes/send_email.php";
 
 $message = "";
 $message_type = "";
+
+// Generate CSRF token
+if (empty($_SESSION["admin_register_csrf"])) {
+    $_SESSION["admin_register_csrf"] = bin2hex(random_bytes(32));
+}
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
@@ -14,24 +21,26 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     $password = $_POST["password"] ?? "";
     $confirm_password = $_POST["confirm_password"] ?? "";
 
-    $hostel_name = trim($_POST["hostel_name"] ?? "");
-    $location = trim($_POST["location"] ?? "");
-    $contact_number = trim($_POST["contact_number"] ?? "");
-    $description = trim($_POST["description"] ?? "");
-
     $document = $_FILES["authorization_document"] ?? null;
+
+    $csrf_token = $_POST["csrf_token"] ?? "";
 
     if (
         empty($full_name) ||
         empty($email) ||
         empty($phone) ||
         empty($password) ||
-        empty($hostel_name) ||
-        empty($location) ||
-        empty($contact_number)
+        empty($confirm_password)
     ) {
 
         $message = "Please complete all required fields.";
+        $message_type = "error";
+
+    } elseif (
+        !hash_equals($_SESSION["admin_register_csrf"], $csrf_token)
+    ) {
+
+        $message = "Invalid form submission. Please refresh the page and try again.";
         $message_type = "error";
 
     } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
@@ -57,6 +66,11 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         $message = "Please upload your authorization document.";
         $message_type = "error";
 
+    } elseif (!is_uploaded_file($document["tmp_name"])) {
+
+        $message = "The uploaded document is invalid.";
+        $message_type = "error";
+
     } else {
 
         $allowed_types = [
@@ -66,7 +80,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         ];
 
         $file_size = $document["size"];
-        $file_type = mime_content_type($document["tmp_name"]);
+
+        $file_info = new finfo(FILEINFO_MIME_TYPE);
+        $file_type = $file_info->file($document["tmp_name"]);
 
         if (!isset($allowed_types[$file_type])) {
 
@@ -84,7 +100,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
             try {
 
-                // Check whether email already exists
+                // Check whether the email already exists
                 $check = $conn->prepare(
                     "SELECT user_id FROM users WHERE email = ?"
                 );
@@ -100,6 +116,14 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
                     $upload_directory = "../assets/uploads/authorization/";
 
+                    if (!is_dir($upload_directory)) {
+                        throw new Exception("Authorization upload folder does not exist.");
+                    }
+
+                    if (!is_writable($upload_directory)) {
+                        throw new Exception("Authorization upload folder is not writable.");
+                    }
+
                     $filename = bin2hex(random_bytes(16))
                               . "." . $allowed_types[$file_type];
 
@@ -107,14 +131,21 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
                     $conn->beginTransaction();
 
-                    // Create administrator account
+                    // Create Hostel Administrator account
                     $hashed_password = password_hash(
                         $password,
                         PASSWORD_DEFAULT
                     );
 
                     $sql = "INSERT INTO users
-                            (full_name, email, phone, password, role, account_status)
+                            (
+                                full_name,
+                                email,
+                                phone,
+                                password,
+                                role,
+                                account_status
+                            )
                             VALUES (?, ?, ?, ?, 'hostel_admin', 'pending')";
 
                     $stmt = $conn->prepare($sql);
@@ -130,7 +161,11 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
                     // Create administrator application
                     $sql = "INSERT INTO administrator_applications
-                            (user_id, authorization_document, application_status)
+                            (
+                                user_id,
+                                authorization_document,
+                                application_status
+                            )
                             VALUES (?, ?, 'pending')";
 
                     $stmt = $conn->prepare($sql);
@@ -140,11 +175,25 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                         $filename
                     ]);
 
-                    // Create hostel listing separately
+                    // Create an empty hostel draft.
+                    // The administrator will complete these details
+                    // after their account has been approved.
+
+                    $hostel_name = "Hostel details to be completed";
+                    $location = "Not provided";
+                    $contact_number = "Not provided";
+                    $description = "";
+
                     $sql = "INSERT INTO hostels
-                            (administrator_id, hostel_name, location,
-                             contact_number, description, hostel_status)
-                            VALUES (?, ?, ?, ?, ?, 'pending')";
+                            (
+                                administrator_id,
+                                hostel_name,
+                                location,
+                                contact_number,
+                                description,
+                                hostel_status
+                            )
+                            VALUES (?, ?, ?, ?, ?, 'draft')";
 
                     $stmt = $conn->prepare($sql);
 
@@ -156,7 +205,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                         $description
                     ]);
 
-                    // Save the uploaded document
+                    // Move authorization document into its folder
                     if (!move_uploaded_file(
                         $document["tmp_name"],
                         $destination
@@ -166,6 +215,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
                     }
 
+                    // Save database changes
                     $conn->commit();
 
                     // Send application confirmation email
@@ -174,34 +224,40 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                     $safe_name = htmlspecialchars(
                         $full_name,
                         ENT_QUOTES,
-                        'UTF-8'
-                    );
-
-                    $safe_hostel = htmlspecialchars(
-                        $hostel_name,
-                        ENT_QUOTES,
-                        'UTF-8'
+                        "UTF-8"
                     );
 
                     $htmlBody = "
                         <html>
                         <body>
+
                             <h2>Hello, {$safe_name}!</h2>
 
-                            <p>Your Hostel Administrator application has been
-                            submitted successfully.</p>
+                            <p>Your Hostel Administrator application
+                            has been submitted successfully.</p>
 
-                            <p><strong>Hostel name:</strong> {$safe_hostel}</p>
+                            <p>Your administrator account is currently
+                            awaiting Super Administrator approval.</p>
 
-                            <p>Your administrator account and hostel listing
-                            are currently awaiting Super Administrator review.</p>
+                            <p>After your account has been approved,
+                            you can log in and complete your hostel
+                            information, upload hostel pictures,
+                            and manage your rooms.</p>
 
-                            <p>You will receive another notification when
-                            a decision has been made about your application.</p>
+                            <p>Your hostel listing will remain a draft
+                            until you complete the required information
+                            and submit it for approval.</p>
+
+                            <p>You will receive another notification
+                            when a decision has been made about
+                            your administrator application.</p>
 
                             <p>Thank you for registering with us.</p>
 
-                            <p><strong>USTED Hostel Booking System</strong></p>
+                            <p>
+                                <strong>USTED Hostel Booking System</strong>
+                            </p>
+
                         </body>
                         </html>
                     ";
@@ -210,11 +266,13 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
 Your Hostel Administrator application has been submitted successfully.
 
-Hostel name: $hostel_name
+Your administrator account is currently awaiting Super Administrator approval.
 
-Your administrator account and hostel listing are currently awaiting Super Administrator review.
+After your account has been approved, you can log in and complete your hostel information, upload hostel pictures, and manage your rooms.
 
-You will receive another notification when a decision has been made about your application.
+Your hostel listing will remain a draft until you complete the required information and submit it for approval.
+
+You will receive another notification when a decision has been made about your administrator application.
 
 Thank you for registering with us.
 
@@ -243,7 +301,7 @@ USTED Hostel Booking System";
 
                     if ($emailSent) {
 
-                        $message = "Application submitted successfully! A confirmation email has been sent to your email address. Your account is awaiting Super Administrator approval.";
+                        $message = "Application submitted successfully! A confirmation email has been sent to your email address. Your administrator account is awaiting Super Administrator approval.";
 
                     } else {
 
@@ -252,6 +310,9 @@ USTED Hostel Booking System";
                     }
 
                     $message_type = "success";
+
+                    // Generate a fresh token after successful submission
+                    $_SESSION["admin_register_csrf"] = bin2hex(random_bytes(32));
 
                 }
 
@@ -264,6 +325,11 @@ USTED Hostel Booking System";
                 if ($destination && file_exists($destination)) {
                     unlink($destination);
                 }
+
+                error_log(
+                    "Hostel Admin registration error: " .
+                    $e->getMessage()
+                );
 
                 $message = "Application could not be submitted. Please try again.";
                 $message_type = "error";
@@ -298,12 +364,13 @@ USTED Hostel Booking System";
             <h1>Hostel Administrator Registration</h1>
 
             <p class="subtitle">
-                Submit your details and hostel information for approval.
+                Submit your personal details and authorization evidence
+                for approval.
             </p>
 
             <?php if (!empty($message)): ?>
 
-                <div class="message <?php echo $message_type; ?>">
+                <div class="message <?php echo htmlspecialchars($message_type); ?>">
                     <?php echo htmlspecialchars($message); ?>
                 </div>
 
@@ -311,13 +378,24 @@ USTED Hostel Booking System";
 
             <form method="POST" enctype="multipart/form-data">
 
+                <input
+                    type="hidden"
+                    name="csrf_token"
+                    value="<?php echo htmlspecialchars($_SESSION["admin_register_csrf"]); ?>"
+                >
+
                 <h3>Personal Information</h3>
 
                 <div class="form-group">
 
                     <label>Full Name</label>
 
-                    <input type="text" name="full_name" required>
+                    <input
+                        type="text"
+                        name="full_name"
+                        value="<?php echo htmlspecialchars($_POST["full_name"] ?? ""); ?>"
+                        required
+                    >
 
                 </div>
 
@@ -325,7 +403,12 @@ USTED Hostel Booking System";
 
                     <label>Email Address</label>
 
-                    <input type="email" name="email" required>
+                    <input
+                        type="email"
+                        name="email"
+                        value="<?php echo htmlspecialchars($_POST["email"] ?? ""); ?>"
+                        required
+                    >
 
                 </div>
 
@@ -333,7 +416,12 @@ USTED Hostel Booking System";
 
                     <label>Phone Number</label>
 
-                    <input type="tel" name="phone" required>
+                    <input
+                        type="tel"
+                        name="phone"
+                        value="<?php echo htmlspecialchars($_POST["phone"] ?? ""); ?>"
+                        required
+                    >
 
                 </div>
 
@@ -341,7 +429,11 @@ USTED Hostel Booking System";
 
                     <label>Password</label>
 
-                    <input type="password" name="password" required>
+                    <input
+                        type="password"
+                        name="password"
+                        required
+                    >
 
                 </div>
 
@@ -349,45 +441,20 @@ USTED Hostel Booking System";
 
                     <label>Confirm Password</label>
 
-                    <input type="password" name="confirm_password" required>
-
-                </div>
-
-                <h3>Hostel Information</h3>
-
-                <div class="form-group">
-
-                    <label>Hostel Name</label>
-
-                    <input type="text" name="hostel_name" required>
-
-                </div>
-
-                <div class="form-group">
-
-                    <label>Hostel Location</label>
-
-                    <input type="text" name="location" required>
-
-                </div>
-
-                <div class="form-group">
-
-                    <label>Hostel Contact Number</label>
-
-                    <input type="tel" name="contact_number" required>
-
-                </div>
-
-                <div class="form-group">
-
-                    <label>Hostel Description</label>
-
-                    <textarea name="description" rows="4"></textarea>
+                    <input
+                        type="password"
+                        name="confirm_password"
+                        required
+                    >
 
                 </div>
 
                 <h3>Authorization Evidence</h3>
+
+                <p>
+                    Upload evidence showing that you own or are
+                    authorized to manage the hostel.
+                </p>
 
                 <div class="form-group">
 
@@ -401,7 +468,8 @@ USTED Hostel Booking System";
                     >
 
                     <small>
-                        Accepted formats: PDF, JPG and PNG. Maximum size: 5MB.
+                        Accepted formats: PDF, JPG and PNG.
+                        Maximum size: 5MB.
                     </small>
 
                 </div>

@@ -9,6 +9,7 @@ $sql = "SELECT
             h.location,
             h.contact_number,
             h.description,
+            h.hostel_rules,
 
             r.room_id,
             r.room_number,
@@ -40,6 +41,7 @@ $sql = "SELECT
             h.location,
             h.contact_number,
             h.description,
+            h.hostel_rules,
             r.room_id,
             r.room_number,
             r.room_type,
@@ -69,7 +71,9 @@ foreach ($results as $row) {
             "location" => $row["location"],
             "contact_number" => $row["contact_number"],
             "description" => $row["description"],
-            "rooms" => []
+            "hostel_rules" => $row["hostel_rules"],
+            "rooms" => [],
+            "images" => []
         ];
 
     }
@@ -99,6 +103,43 @@ foreach ($results as $row) {
 
 }
 
+
+// Retrieve photos belonging to approved hostels
+$image_sql = "SELECT
+                  hi.hostel_id,
+                  hi.image_path,
+                  hi.image_category,
+                  hi.image_caption,
+                  hi.is_primary
+
+              FROM hostel_images hi
+
+              INNER JOIN hostels h
+                  ON hi.hostel_id = h.hostel_id
+
+              WHERE h.hostel_status = 'approved'
+
+              ORDER BY hi.is_primary DESC, hi.uploaded_at DESC";
+
+$image_stmt = $conn->prepare($image_sql);
+$image_stmt->execute();
+
+$images = $image_stmt->fetchAll(PDO::FETCH_ASSOC);
+
+
+// Organise photos under their respective hostels
+foreach ($images as $image) {
+
+    $hostel_id = $image["hostel_id"];
+
+    if (isset($hostels[$hostel_id])) {
+
+        $hostels[$hostel_id]["images"][] = $image;
+
+    }
+
+}
+
 ?>
 
 <!DOCTYPE html>
@@ -113,6 +154,66 @@ foreach ($results as $row) {
     <title>Browse Hostels | Hostel Booking System</title>
 
     <link rel="stylesheet" href="../assets/css/style.css">
+
+    <style>
+
+        .hostel-gallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 12px;
+            margin: 15px 0 25px;
+        }
+
+        .hostel-gallery-item {
+            margin: 0;
+        }
+
+        .hostel-gallery-item img {
+            width: 100%;
+            height: 170px;
+            object-fit: cover;
+            border-radius: 8px;
+            display: block;
+        }
+
+        .hostel-gallery-item figcaption {
+            font-size: 13px;
+            margin-top: 5px;
+            color: #555;
+        }
+
+        .hostel-rules {
+            background: #f5f6f8;
+            padding: 12px;
+            border-radius: 8px;
+            margin: 15px 0;
+        }
+
+        .hostel-rules h3 {
+            margin-top: 0;
+        }
+
+        .room-item {
+            margin-bottom: 15px;
+        }
+
+        .image-category {
+            text-transform: capitalize;
+        }
+
+        @media (max-width: 480px) {
+
+            .hostel-gallery {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .hostel-gallery-item img {
+                height: 130px;
+            }
+
+        }
+
+    </style>
 
 </head>
 
@@ -146,7 +247,8 @@ foreach ($results as $row) {
             <h1>Find Your Hostel</h1>
 
             <p>
-                Explore approved hostels and check available spaces in each room.
+                Explore approved hostels, view their facilities and rules,
+                and check available spaces in each room.
             </p>
 
         </div>
@@ -164,28 +266,124 @@ foreach ($results as $row) {
                             <?php echo htmlspecialchars($hostel["hostel_name"]); ?>
                         </h2>
 
+
+                        <!-- Hostel Photos -->
+
+                        <h3>Hostel Photos</h3>
+
+                        <?php if (count($hostel["images"]) > 0): ?>
+
+                            <div class="hostel-gallery">
+
+                                <?php foreach ($hostel["images"] as $image): ?>
+
+                                    <?php
+                                        $image_file = basename($image["image_path"]);
+
+                                        $image_url = "../assets/uploads/hostel_images/"
+                                                    . rawurlencode($image_file);
+
+                                        $image_alt = !empty($image["image_caption"])
+                                                    ? $image["image_caption"]
+                                                    : $hostel["hostel_name"] . " photo";
+                                    ?>
+
+                                    <figure class="hostel-gallery-item">
+
+                                        <img
+                                            src="<?php echo htmlspecialchars($image_url); ?>"
+                                            alt="<?php echo htmlspecialchars($image_alt); ?>"
+                                            loading="lazy"
+                                        >
+
+                                        <figcaption>
+
+                                            <span class="image-category">
+                                                <?php echo htmlspecialchars(
+                                                    $image["image_category"]
+                                                ); ?>
+                                            </span>
+
+                                            <?php if (!empty($image["image_caption"])): ?>
+
+                                                - <?php echo htmlspecialchars(
+                                                    $image["image_caption"]
+                                                ); ?>
+
+                                            <?php endif; ?>
+
+                                        </figcaption>
+
+                                    </figure>
+
+                                <?php endforeach; ?>
+
+                            </div>
+
+                        <?php else: ?>
+
+                            <p>No hostel photos have been uploaded yet.</p>
+
+                        <?php endif; ?>
+
+
+                        <!-- Hostel Information -->
+
+                        <h3>Hostel Information</h3>
+
                         <p>
+
                             <strong>Location:</strong>
 
                             <?php echo htmlspecialchars($hostel["location"]); ?>
+
                         </p>
 
+
                         <p>
+
                             <strong>Contact:</strong>
 
                             <?php echo htmlspecialchars(
                                 $hostel["contact_number"] ?? "Not provided"
                             ); ?>
+
                         </p>
+
 
                         <p class="hostel-description">
 
-                            <?php echo htmlspecialchars(
+                            <?php echo nl2br(htmlspecialchars(
                                 $hostel["description"] ?? "No description available."
-                            ); ?>
+                            )); ?>
 
                         </p>
 
+
+                        <!-- Hostel Rules -->
+
+                        <div class="hostel-rules">
+
+                            <h3>Hostel Rules</h3>
+
+                            <?php if (!empty($hostel["hostel_rules"])): ?>
+
+                                <p>
+                                    <?php echo nl2br(htmlspecialchars(
+                                        $hostel["hostel_rules"]
+                                    )); ?>
+                                </p>
+
+                            <?php else: ?>
+
+                                <p>No hostel rules have been provided.</p>
+
+                            <?php endif; ?>
+
+                        </div>
+
+
+                        <!-- Available Rooms -->
 
                         <h3>Available Rooms</h3>
 

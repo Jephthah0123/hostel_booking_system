@@ -23,10 +23,13 @@ if ($_SERVER["REQUEST_METHOD"] !== "POST") {
 // Validate CSRF token
 if (
     !isset($_POST["csrf_token"]) ||
+    !is_string($_POST["csrf_token"]) ||
     !isset($_SESSION["csrf_token"]) ||
+    !is_string($_SESSION["csrf_token"]) ||
     !hash_equals($_SESSION["csrf_token"], $_POST["csrf_token"])
 ) {
-    die("Invalid request. Please return to your bookings and try again.");
+    header("Location: my_bookings.php?error=invalid_request");
+    exit();
 }
 
 // Validate booking ID
@@ -37,35 +40,47 @@ $booking_id = filter_input(
 );
 
 if (!$booking_id || $booking_id < 1) {
-    die("Invalid booking application.");
+    header("Location: my_bookings.php?error=invalid_booking");
+    exit();
 }
 
-// Cancel only the student's own Pending or Approved application
-$sql = "UPDATE booking_applications
+try {
 
-        SET booking_status = 'cancelled'
+    // Cancel only the student's own Pending or Approved application
+    $sql = "UPDATE booking_applications
 
-        WHERE booking_id = ?
-        AND student_id = ?
-        AND booking_status IN ('pending', 'approved')";
+            SET booking_status = 'cancelled'
 
-$stmt = $conn->prepare($sql);
+            WHERE booking_id = ?
+            AND student_id = ?
+            AND booking_status IN ('pending', 'approved')";
 
-$stmt->execute([
-    $booking_id,
-    $_SESSION["user_id"]
-]);
+    $stmt = $conn->prepare($sql);
 
-if ($stmt->rowCount() > 0) {
+    $stmt->execute([
+        $booking_id,
+        $_SESSION["user_id"]
+    ]);
 
-    header("Location: my_bookings.php?cancelled=1");
+    if ($stmt->rowCount() > 0) {
+
+        header("Location: my_bookings.php?cancelled=1");
+        exit();
+
+    } else {
+
+        // Booking may not belong to the student or may not be cancellable
+        header("Location: my_bookings.php?error=not_cancellable");
+        exit();
+
+    }
+
+} catch (Throwable $e) {
+
+    error_log("Booking Cancellation Error: " . $e->getMessage());
+
+    header("Location: my_bookings.php?error=cancel_failed");
     exit();
-
-} else {
-
-    header("Location: my_bookings.php");
-    exit();
-
 }
 
 ?>
