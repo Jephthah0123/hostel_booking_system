@@ -641,3 +641,515 @@ body {
     background: #D4A843;
     color: #142B4A;
 }
+
+/* =====================================
+   STUDENT HOSTEL GALLERY AND RULES
+===================================== */
+
+.hostel-gallery {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+    margin: 15px 0 25px;
+}
+
+.hostel-gallery-item {
+    margin: 0;
+}
+
+.hostel-gallery-item img {
+    width: 100%;
+    height: 170px;
+    object-fit: cover;
+    border-radius: 8px;
+    display: block;
+}
+
+.hostel-gallery-item figcaption {
+    font-size: 13px;
+    margin-top: 5px;
+    color: #555555;
+}
+
+.hostel-rules {
+    background: #F4F6F8;
+    padding: 12px;
+    border-radius: 8px;
+    margin: 15px 0;
+}
+
+.hostel-rules h3 {
+    margin-top: 0;
+}
+
+.room-item {
+    margin-bottom: 15px;
+}
+
+.image-category {
+    text-transform: capitalize;
+}
+
+/* Mobile hostel gallery */
+
+@media (max-width: 480px) {
+
+    .hostel-gallery {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .hostel-gallery-item img {
+        height: 130px;
+    }
+
+}
+
+/* =====================================
+   HOSTEL ADMIN BOOKING APPLICATIONS
+===================================== */
+
+.booking-container {
+    max-width: 1100px;
+    margin: 30px auto;
+    padding: 20px;
+}
+
+.booking-card {
+    background: #ffffff;
+    padding: 20px;
+    margin-bottom: 20px;
+    border-radius: 8px;
+    border: 1px solid #dddddd;
+}
+
+.booking-card h3 {
+    color: #142B4A;
+}
+
+.booking-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 15px;
+}
+
+.booking-actions form {
+    margin: 0;
+}
+
+.booking-actions .action-button {
+    display: inline-block;
+    padding: 10px 16px;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    color: #ffffff;
+    text-decoration: none;
+}
+
+.booking-actions .confirm-button {
+    background: #142B4A;
+}
+
+.booking-card .status {
+    font-weight: bold;
+}
+
+/* =====================================
+   HOSTEL ADMIN BOOKING CONFIRMATION
+===================================== */
+
+.confirmation-container {
+    max-width: 650px;
+    margin: 40px auto;
+    padding: 25px;
+    background: #ffffff;
+    border: 1px solid #dddddd;
+    border-radius: 8px;
+}
+
+.confirmation-container h1 {
+    color: #142B4A;
+}
+
+.confirmation-container label {
+    display: block;
+    margin-top: 15px;
+    margin-bottom: 7px;
+}
+
+.confirmation-container input {
+    width: 100%;
+    padding: 12px;
+    box-sizing: border-box;
+}
+
+.confirmation-container .confirm-button {
+    background: #142B4A;
+    color: #ffffff;
+    padding: 12px 18px;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    margin-top: 20px;
+}
+
+.confirmation-container .error-message {
+    background: #f8d7da;
+    color: #842029;
+    padding: 12px;
+    margin-bottom: 15px;
+    border-radius: 5px;
+}
+
+/* HOSTEL ADMIN - MANAGE HOSTEL PHOTOGRAPHS */
+.managed-hostel-image {
+    width: 100%;
+    height: 180px;
+    object-fit: cover;
+    display: block;
+    border-radius: 8px;
+}
+
+/* =====================================
+   MANAGE HOSTEL PAGE
+===================================== */
+
+.manage-hostel-container {
+    width: 100%;
+    max-width: 1100px;
+    margin: 35px auto;
+    padding: 25px;
+}
+
+.manage-hostel-container > h1 {
+    color: #142B4A;
+    font-size: 28px;
+    margin-bottom: 12px;
+}
+
+.manage-hostel-container > h2 {
+    color: #142B4A;
+    font-size: 21px;
+    margin-bottom: 12px;
+}
+
+.manage-hostel-status {
+    color: #555;
+    margin-bottom: 20px;
+    line-height: 1.6;
+}
+
+.manage-hostel-form {
+    width: 100%;
+    background: #FFFFFF;
+    padding: 30px;
+    border: 1px solid #E0E0E0;
+    border-radius: 10px;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.06);
+}
+
+.manage-hostel-form h3,
+.manage-hostel-form h2 {
+    color: #142B4A;
+    margin: 25px 0 15px;
+    padding-bottom: 10px;
+    border-bottom: 2px solid #D4A843;
+}
+
+.manage-hostel-form h3:first-of-type {
+    margin-top: 0;
+}
+
+.manage-hostel-form label {
+    display: block;
+    width: 100%;
+    margin: 18px 0 8px;
+    color: #142B4A;
+    font-weight: bold;
+}
+
+.manage-hostel-form input[type="text"],
+.manage-hostel-form input[type="tel"],
+.manage-hostel-form textarea {
+    display: block;
+    width: 100%;
+    min-height: 45px;
+    padding: 12px 14px;
+    margin: 0 0 12px;
+    border: 1px solid #C9CED6;
+    border-radius: 6px;
+    background: #FFFFFF;
+    color: #333333;
+    font-family: Arial, sans-serif;
+    font-size: 15px;
+}
+
+.manage-hostel-form textarea {
+    min-height: 110px;
+    resize: vertical;
+    line-height: 1.5;
+}
+
+.manage-hostel-form input[type="file"] {
+    display: block;
+    width: 100%;
+    padding: 14px;
+    margin: 8px 0 18px;
+    background: #F4F6F8;
+    border: 1px dashed #AAB3C0;
+    border-radius: 6px;
+}
+
+.manage-hostel-form input:focus,
+.manage-hostel-form textarea:focus {
+    outline: none;
+    border-color: #D4A843;
+    box-shadow: 0 0 0 3px rgba(212, 168, 67, 0.15);
+}
+
+.manage-hostel-form > p {
+    margin: 10px 0;
+    line-height: 1.6;
+    color: #555555;
+}
+
+/* Uploaded photographs */
+
+.manage-hostel-form .hostel-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 20px;
+    margin: 18px 0;
+}
+
+.manage-hostel-form .hostel-card {
+    min-width: 0;
+    padding: 14px;
+    margin: 0;
+    background: #F4F6F8;
+    border: 1px solid #E0E0E0;
+    border-radius: 8px;
+}
+
+.managed-hostel-image {
+    display: block;
+    width: 100%;
+    height: 190px;
+    object-fit: cover;
+    border-radius: 6px;
+}
+
+.manage-hostel-form .primary-photo-label {
+    margin-top: 10px;
+    color: #142B4A;
+    font-weight: bold;
+}
+
+/* Action buttons */
+
+.manage-hostel-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-top: 28px;
+}
+
+.manage-hostel-buttons button {
+    min-height: 46px;
+    padding: 12px 22px;
+    border: none;
+    border-radius: 6px;
+    background: #142B4A;
+    color: #FFFFFF;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.manage-hostel-buttons button[name="action"][value="submit"] {
+    background: #D4A843;
+    color: #142B4A;
+}
+
+.manage-hostel-buttons button:hover {
+    opacity: 0.88;
+}
+
+.manage-hostel-back {
+    display: inline-block;
+    margin-top: 22px;
+    color: #142B4A;
+    font-weight: bold;
+    text-decoration: none;
+}
+
+.manage-hostel-back:hover {
+    color: #D4A843;
+}
+
+/* Mobile layout */
+
+@media (max-width: 600px) {
+    .manage-hostel-container {
+        margin: 15px auto;
+        padding: 15px;
+    }
+
+    .manage-hostel-form {
+        padding: 18px;
+    }
+
+    .manage-hostel-form .hostel-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .manage-hostel-buttons {
+        flex-direction: column;
+    }
+
+    .manage-hostel-buttons button {
+        width: 100%;
+    }
+}
+
+.change-availability-button {
+    background-color: #142B4A;
+    color: #FFFFFF;
+    border: none;
+    padding: 9px 14px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 600;
+    transition: background-color 0.2s ease;
+}
+
+.change-availability-button:hover {
+    background-color: #D4A843;
+    color: #142B4A;
+}
+
+.admin-dashboard-container .table-container table button.change-availability-button {
+    background-color: #142B4A !important;
+    color: #FFFFFF !important;
+    border: none !important;
+    padding: 9px 14px !important;
+    border-radius: 5px !important;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.admin-dashboard-container .table-container table button.change-availability-button:hover {
+    background-color: #D4A843 !important;
+    color: #142B4A !important;
+}
+
+/* =====================================
+   HOSTEL ADMIN - ADD AND EDIT ROOM FORMS
+===================================== */
+
+.room-form-container {
+    width: 100%;
+    max-width: 700px;
+    margin: 35px auto;
+    padding: 30px;
+    background: #FFFFFF;
+    border: 1px solid #E0E0E0;
+    border-radius: 10px;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.06);
+}
+
+.room-form-container h1 {
+    color: #142B4A;
+    margin-bottom: 15px;
+    font-size: 28px;
+}
+
+.room-form-container h2 {
+    color: #142B4A;
+    margin-bottom: 25px;
+    font-size: 20px;
+}
+
+.room-form-container form {
+    width: 100%;
+}
+
+.room-form-container label {
+    display: block;
+    margin: 18px 0 8px;
+    color: #142B4A;
+    font-weight: bold;
+}
+
+.room-form-container input,
+.room-form-container select {
+    display: block;
+    width: 100%;
+    min-height: 45px;
+    padding: 11px 13px;
+    border: 1px solid #C9CED6;
+    border-radius: 6px;
+    background: #FFFFFF;
+    color: #333333;
+    font-family: Arial, sans-serif;
+    font-size: 15px;
+}
+
+.room-form-container input:focus,
+.room-form-container select:focus {
+    outline: none;
+    border-color: #D4A843;
+    box-shadow: 0 0 0 3px rgba(212, 168, 67, 0.15);
+}
+
+.room-form-container button {
+    display: inline-block;
+    min-height: 45px;
+    margin-top: 22px;
+    padding: 12px 22px;
+    border: none;
+    border-radius: 6px;
+    background: #142B4A;
+    color: #FFFFFF;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.room-form-container button:hover {
+    background: #D4A843;
+    color: #142B4A;
+}
+
+.room-form-container > a {
+    display: inline-block;
+    margin-top: 22px;
+    color: #142B4A;
+    font-weight: bold;
+    text-decoration: none;
+}
+
+.room-form-container > a:hover {
+    color: #D4A843;
+}
+
+.room-form-container .pending-message {
+    margin: 15px 0;
+    padding: 12px;
+    background: #FFF3CD;
+    border-radius: 6px;
+}
+
+@media (max-width: 600px) {
+    .room-form-container {
+        margin: 15px auto;
+        padding: 20px;
+    }
+
+    .room-form-container button {
+        width: 100%;
+    }
+}

@@ -155,66 +155,6 @@ foreach ($images as $image) {
 
     <link rel="stylesheet" href="../assets/css/style.css">
 
-    <style>
-
-        .hostel-gallery {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-            gap: 12px;
-            margin: 15px 0 25px;
-        }
-
-        .hostel-gallery-item {
-            margin: 0;
-        }
-
-        .hostel-gallery-item img {
-            width: 100%;
-            height: 170px;
-            object-fit: cover;
-            border-radius: 8px;
-            display: block;
-        }
-
-        .hostel-gallery-item figcaption {
-            font-size: 13px;
-            margin-top: 5px;
-            color: #555;
-        }
-
-        .hostel-rules {
-            background: #f5f6f8;
-            padding: 12px;
-            border-radius: 8px;
-            margin: 15px 0;
-        }
-
-        .hostel-rules h3 {
-            margin-top: 0;
-        }
-
-        .room-item {
-            margin-bottom: 15px;
-        }
-
-        .image-category {
-            text-transform: capitalize;
-        }
-
-        @media (max-width: 480px) {
-
-            .hostel-gallery {
-                grid-template-columns: 1fr 1fr;
-            }
-
-            .hostel-gallery-item img {
-                height: 130px;
-            }
-
-        }
-
-    </style>
-
 </head>
 
 <body>

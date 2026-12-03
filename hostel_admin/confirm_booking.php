@@ -349,51 +349,6 @@ Thank you for using the Hostel Booking System. We wish you a pleasant stay.
 
     <link rel="stylesheet" href="../assets/css/style.css">
 
-    <style>
-
-        .confirmation-container {
-            max-width: 650px;
-            margin: 40px auto;
-            padding: 25px;
-            background: #ffffff;
-            border: 1px solid #ddd;
-            border-radius: 8px;
-        }
-
-        .confirmation-container h1 {
-            color: #142B4A;
-        }
-
-        .confirmation-container label {
-            display: block;
-            margin-top: 15px;
-            margin-bottom: 7px;
-        }
-
-        .confirmation-container input {
-            width: 100%;
-            padding: 12px;
-            box-sizing: border-box;
-        }
-
-        .confirm-button {
-            background: #142B4A;
-            color: white;
-            padding: 12px 18px;
-            border: none;
-            border-radius: 5px;
-            cursor: pointer;
-            margin-top: 20px;
-        }
-
-        .error-message {
-            background: #f8d7da;
-            padding: 12px;
-            margin-bottom: 15px;
-        }
-
-    </style>
-
 </head>
 
 <body>

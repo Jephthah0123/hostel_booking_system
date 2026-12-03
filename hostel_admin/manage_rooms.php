@@ -88,166 +88,177 @@ $rooms = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
     <title>Manage Rooms</title>
 
-    <link rel="stylesheet" href="../assets/css/style.css">
+    <link rel="stylesheet" href="../assets/css/style.css?v=3">
 
 </head>
 
 <body>
 
-<header class="admin-dashboard-header">
+    <header class="admin-dashboard-header">
 
-    <h2>Hostel Booking System</h2>
+        <h2>Hostel Booking System</h2>
 
-    <nav>
-        <a href="dashboard.php">Dashboard</a>
-        <a href="logout.php">Logout</a>
-    </nav>
+        <nav>
+            <a href="dashboard.php">Dashboard</a>
+            <a href="logout.php">Logout</a>
+        </nav>
 
-</header>
+    </header>
 
+    <div class="admin-dashboard-container">
 
-<div class="admin-dashboard-container">
+        <h1>Manage Rooms</h1>
 
-    <h1>Manage Rooms</h1>
+        <h2>
+            <?php echo htmlspecialchars($hostel["hostel_name"]); ?>
+        </h2>
 
-    <h2>
-        <?php echo htmlspecialchars($hostel["hostel_name"]); ?>
-    </h2>
-
-    <p>
-        Location:
-        <?php echo htmlspecialchars($hostel["location"]); ?>
-    </p>
-
-    <a
-        href="add_room.php?hostel_id=<?php echo $hostel_id; ?>"
-        class="manage-rooms-button"
-    >
-        + Add New Room
-    </a>
-
-    <br><br>
-
-    <?php if (isset($_GET["success"])): ?>
-
-        <p class="approved-message">
-            <?php echo htmlspecialchars($_GET["success"]); ?>
+        <p>
+            Location:
+            <?php echo htmlspecialchars($hostel["location"]); ?>
         </p>
 
-    <?php endif; ?>
+        <a
+            href="add_room.php?hostel_id=<?php echo $hostel_id; ?>"
+            class="manage-rooms-button"
+        >
+            + Add New Room
+        </a>
 
-    <?php if (isset($_GET["error"])): ?>
+        <br><br>
 
-        <p class="pending-message">
-            <?php echo htmlspecialchars($_GET["error"]); ?>
-        </p>
+        <?php if (isset($_GET["success"])): ?>
 
-    <?php endif; ?>
+            <p class="approved-message">
+                <?php echo htmlspecialchars($_GET["success"]); ?>
+            </p>
 
+        <?php endif; ?>
 
-    <h2>Room List</h2>
+        <?php if (isset($_GET["error"])): ?>
 
-    <?php if (count($rooms) > 0): ?>
+            <p class="pending-message">
+                <?php echo htmlspecialchars($_GET["error"]); ?>
+            </p>
 
-        <div class="table-container">
+        <?php endif; ?>
 
-            <table>
+        <h2>Room List</h2>
 
-                <thead>
+        <?php if (count($rooms) > 0): ?>
 
-                    <tr>
-                        <th>Room Number</th>
-                        <th>Room Type</th>
-                        <th>Price</th>
-                        <th>Capacity</th>
-                        <th>Availability</th>
-                        <th>Actions</th>
-                    </tr>
+            <div class="table-container">
 
-                </thead>
+                <table>
 
-                <tbody>
-
-                    <?php foreach ($rooms as $room): ?>
+                    <thead>
 
                         <tr>
-
-                            <td>
-                                <?php echo htmlspecialchars($room["room_number"]); ?>
-                            </td>
-
-                            <td>
-                                <?php echo htmlspecialchars($room["room_type"]); ?>
-                            </td>
-
-                            <td>
-                                GH₵<?php echo number_format((float)$room["price"], 2); ?>
-                            </td>
-
-                            <td>
-                                <?php echo (int)$room["capacity"]; ?>
-                            </td>
-
-                            <td>
-                                <?php echo htmlspecialchars(ucfirst($room["availability_status"])); ?>
-                            </td>
-
-                            <td>
-
-                                <a href="edit_room.php?room_id=<?php echo (int)$room["room_id"]; ?>">
-                                    Edit
-                                </a>
-
-                                <br><br>
-
-                                <form method="POST" action="update_availability.php">
-
-                                    <input type="hidden" name="room_id"
-                                           value="<?php echo (int)$room["room_id"]; ?>">
-
-                                    <button type="submit" name="toggle_availability">
-                                        Change Availability
-                                    </button>
-
-                                </form>
-
-                                <br>
-
-                                <form method="POST" action="delete_room.php"
-                                      onsubmit="return confirm('Are you sure you want to delete this room?');">
-
-                                    <input type="hidden" name="room_id"
-                                           value="<?php echo (int)$room["room_id"]; ?>">
-
-                                    <button type="submit" class="reject-button">
-                                        Delete
-                                    </button>
-
-                                </form>
-
-                            </td>
-
+                            <th>Room Number</th>
+                            <th>Room Type</th>
+                            <th>Price</th>
+                            <th>Capacity</th>
+                            <th>Availability</th>
+                            <th>Actions</th>
                         </tr>
 
-                    <?php endforeach; ?>
+                    </thead>
 
-                </tbody>
+                    <tbody>
 
-            </table>
+                        <?php foreach ($rooms as $room): ?>
 
-        </div>
+                            <tr>
 
-    <?php else: ?>
+                                <td>
+                                    <?php echo htmlspecialchars($room["room_number"]); ?>
+                                </td>
 
-        <p>No rooms have been added to this hostel yet.</p>
+                                <td>
+                                    <?php echo htmlspecialchars($room["room_type"]); ?>
+                                </td>
 
-    <?php endif; ?>
+                                <td>
+                                    GH₵<?php echo number_format((float)$room["price"], 2); ?>
+                                </td>
 
-    <br>
+                                <td>
+                                    <?php echo (int)$room["capacity"]; ?>
+                                </td>
 
-    <a href="dashboard.php">Back to Dashboard</a>
+                                <td>
+                                    <?php echo htmlspecialchars(ucfirst($room["availability_status"])); ?>
+                                </td>
 
-</div>
+                                <td>
+
+                                    <a href="edit_room.php?room_id=<?php echo (int)$room["room_id"]; ?>">
+                                        Edit
+                                    </a>
+
+                                    <br><br>
+
+                                    <form method="POST" action="update_availability.php">
+
+                                        <input
+                                            type="hidden"
+                                            name="room_id"
+                                            value="<?php echo (int)$room["room_id"]; ?>"
+                                        >
+
+                                        <button
+                                            type="submit"
+                                            name="toggle_availability"
+                                            class="change-availability-button"
+                                        >
+                                            Change Availability
+                                        </button>
+
+                                    </form>
+
+                                    <br>
+
+                                    <form
+                                        method="POST"
+                                        action="delete_room.php"
+                                        onsubmit="return confirm('Are you sure you want to delete this room?');"
+                                    >
+
+                                        <input
+                                            type="hidden"
+                                            name="room_id"
+                                            value="<?php echo (int)$room["room_id"]; ?>"
+                                        >
+
+                                        <button type="submit" class="reject-button">
+                                            Delete
+                                        </button>
+
+                                    </form>
+
+                                </td>
+
+                            </tr>
+
+                        <?php endforeach; ?>
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        <?php else: ?>
+
+            <p>No rooms have been added to this hostel yet.</p>
+
+        <?php endif; ?>
+
+        <br>
+
+        <a href="dashboard.php">Back to Dashboard</a>
+
+    </div>
 
 </body>
 </html>

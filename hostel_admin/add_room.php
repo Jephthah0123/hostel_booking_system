@@ -130,13 +130,13 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     <title>Add Room</title>
 
-    <link rel="stylesheet" href="../assets/css/style.css">
+    <link rel="stylesheet" href="../assets/css/style.css?v=4">
 
 </head>
 
 <body>
 
-<div class="admin-dashboard-container">
+<div class="room-form-container">
 
     <h1>Add New Room</h1>
 
@@ -176,13 +176,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
         <input type="number" name="capacity" min="1" step="1" required>
 
-        <br><br>
-
         <button type="submit">Add Room</button>
 
     </form>
-
-    <br>
 
     <a href="manage_rooms.php?hostel_id=<?php echo $hostel_id; ?>">
         Back to Rooms
