@@ -4,6 +4,7 @@ session_start();
 
 require_once "../config/database.php";
 require_once "../includes/send_email.php";
+require_once "../includes/BookingCapacity.php";
 
 // Protect the page
 if (
@@ -161,7 +162,11 @@ try {
 
         $capacity = (int)$booking["capacity"];
 
-        if ($occupied_spaces >= $capacity) {
+        // Check available spaces using the shared helper
+        if (!BookingCapacity::hasAvailableSpace(
+            $capacity,
+            $occupied_spaces
+        )) {
             throw new Exception(
                 "This room is already full. The application cannot be approved."
             );

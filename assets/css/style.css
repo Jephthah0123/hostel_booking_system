@@ -1153,3 +1153,375 @@ body {
         width: 100%;
     }
 }
+
+/* =====================================
+   HOSTEL BOOKING SYSTEM - HOMEPAGE
+===================================== */
+
+.home-header {
+    background: #142B4A;
+    color: #FFFFFF;
+    padding: 18px 5%;
+}
+
+.home-nav-container {
+    max-width: 1250px;
+    margin: auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+
+.home-logo {
+    color: #FFFFFF;
+    font-size: 25px;
+    font-weight: bold;
+    text-decoration: none;
+    letter-spacing: 1px;
+}
+
+.home-logo span {
+    color: #D4A843;
+}
+
+.home-nav {
+    display: flex;
+    align-items: center;
+    gap: 25px;
+    flex-wrap: wrap;
+}
+
+.home-nav a {
+    color: #FFFFFF;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: bold;
+    transition: color 0.3s ease;
+}
+
+.home-nav a:hover {
+    color: #D4A843;
+}
+
+.home-nav .home-login-btn {
+    background: #D4A843;
+    color: #142B4A;
+    padding: 11px 22px;
+    border-radius: 5px;
+}
+
+.home-nav .home-login-btn:hover {
+    background: #FFFFFF;
+    color: #142B4A;
+}
+
+/* HERO SECTION */
+
+.home-hero {
+    min-height: 520px;
+    display: flex;
+    align-items: center;
+    padding: 80px 8%;
+    background: linear-gradient(120deg, #142B4A, #203F65);
+    color: #FFFFFF;
+}
+
+.home-hero-content {
+    width: 100%;
+    max-width: 850px;
+    margin: auto;
+}
+
+.home-small-heading {
+    color: #D4A843;
+    font-size: 14px;
+    font-weight: bold;
+    letter-spacing: 2px;
+    margin-bottom: 20px;
+}
+
+.home-hero h1 {
+    font-size: clamp(36px, 5vw, 58px);
+    line-height: 1.15;
+    margin-bottom: 22px;
+}
+
+.home-hero h1 span {
+    display: block;
+    color: #D4A843;
+}
+
+.home-hero-text {
+    max-width: 650px;
+    font-size: 17px;
+    line-height: 1.8;
+    color: #E5EAF0;
+    margin-bottom: 30px;
+}
+
+.home-hero-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 15px;
+}
+
+.home-primary-btn,
+.home-secondary-btn {
+    display: inline-block;
+    padding: 14px 24px;
+    border-radius: 5px;
+    text-decoration: none;
+    font-weight: bold;
+    transition: 0.3s ease;
+}
+
+.home-primary-btn {
+    background: #D4A843;
+    color: #142B4A;
+}
+
+.home-primary-btn:hover {
+    background: #FFFFFF;
+}
+
+.home-secondary-btn {
+    border: 2px solid #FFFFFF;
+    color: #FFFFFF;
+}
+
+.home-secondary-btn:hover {
+    background: #FFFFFF;
+    color: #142B4A;
+}
+
+/* SECTION HEADINGS */
+
+.home-section-heading {
+    text-align: center;
+    max-width: 750px;
+    margin: 0 auto 45px;
+}
+
+.home-section-heading > p {
+    color: #B18A32;
+    font-size: 13px;
+    font-weight: bold;
+    letter-spacing: 2px;
+    margin-bottom: 12px;
+}
+
+.home-section-heading h2 {
+    color: #142B4A;
+    font-size: 32px;
+    margin-bottom: 12px;
+}
+
+.home-section-heading span {
+    color: #666666;
+    line-height: 1.7;
+}
+
+/* HOW IT WORKS */
+
+.home-how {
+    padding: 75px 6%;
+    background: #FFFFFF;
+}
+
+.home-steps {
+    max-width: 1150px;
+    margin: auto;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 25px;
+}
+
+.home-step-card {
+    background: #F4F6F8;
+    padding: 30px;
+    border-radius: 10px;
+    border-bottom: 4px solid #D4A843;
+}
+
+.home-step-number {
+    color: #D4A843;
+    font-size: 30px;
+    font-weight: bold;
+    margin-bottom: 18px;
+}
+
+.home-step-card h3 {
+    color: #142B4A;
+    font-size: 20px;
+    margin-bottom: 13px;
+}
+
+.home-step-card p {
+    color: #666666;
+    line-height: 1.8;
+}
+
+/* FEATURES */
+
+.home-features {
+    padding: 75px 6%;
+    background: #F4F6F8;
+}
+
+.home-feature-grid {
+    max-width: 1150px;
+    margin: auto;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 20px;
+}
+
+.home-feature-card {
+    background: #FFFFFF;
+    padding: 27px 22px;
+    border-radius: 9px;
+    border-top: 4px solid #D4A843;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.04);
+}
+
+.home-feature-card h3 {
+    color: #142B4A;
+    font-size: 18px;
+    margin-bottom: 13px;
+}
+
+.home-feature-card p {
+    color: #666666;
+    line-height: 1.7;
+    font-size: 14px;
+}
+
+/* CALL TO ACTION */
+
+.home-cta {
+    background: #142B4A;
+    color: #FFFFFF;
+    text-align: center;
+    padding: 70px 20px;
+}
+
+.home-cta h2 {
+    font-size: 30px;
+    margin-bottom: 15px;
+}
+
+.home-cta p {
+    color: #E5EAF0;
+    line-height: 1.7;
+    margin-bottom: 25px;
+}
+
+/* FOOTER */
+
+.home-footer {
+    background: #101F33;
+    color: #FFFFFF;
+    padding: 55px 6% 20px;
+}
+
+.home-footer-content {
+    max-width: 1150px;
+    margin: auto;
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr;
+    gap: 40px;
+}
+
+.home-footer-content h3 {
+    color: #D4A843;
+    margin-bottom: 18px;
+    font-size: 17px;
+}
+
+.home-footer-content p {
+    color: #CFD6E0;
+    line-height: 1.8;
+    max-width: 350px;
+}
+
+.home-footer-content a {
+    display: block;
+    color: #CFD6E0;
+    text-decoration: none;
+    margin-bottom: 12px;
+    font-size: 14px;
+}
+
+.home-footer-content a:hover {
+    color: #D4A843;
+}
+
+.home-footer-bottom {
+    max-width: 1150px;
+    margin: 40px auto 0;
+    padding-top: 20px;
+    border-top: 1px solid #34445A;
+    text-align: center;
+    color: #AEB9C8;
+    font-size: 13px;
+}
+
+/* RESPONSIVE DESIGN */
+
+@media (max-width: 900px) {
+    .home-steps {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .home-feature-grid {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .home-footer-content {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+@media (max-width: 600px) {
+    .home-nav-container {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .home-nav {
+        gap: 15px;
+    }
+
+    .home-hero {
+        min-height: 450px;
+        padding: 60px 6%;
+    }
+
+    .home-hero-text {
+        font-size: 15px;
+    }
+
+    .home-hero-buttons {
+        flex-direction: column;
+    }
+
+    .home-hero-buttons a {
+        text-align: center;
+    }
+
+    .home-steps,
+    .home-feature-grid,
+    .home-footer-content {
+        grid-template-columns: 1fr;
+    }
+
+    .home-section-heading h2 {
+        font-size: 26px;
+    }
+
+    .home-cta h2 {
+        font-size: 25px;
+    }
+}

@@ -4,6 +4,7 @@ session_start();
 
 require_once "../config/database.php";
 require_once "../includes/send_email.php";
+require_once "../includes/BookingCapacity.php";
 
 // Ensure the user is logged in as a student
 if (
@@ -116,9 +117,16 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
         $occupied = (int)$stmt->fetchColumn();
 
-        $available = (int)$room["capacity"] - $occupied;
+        // Calculate available spaces using the shared helper
+        $available = BookingCapacity::calculateAvailableSpaces(
+            (int)$room["capacity"],
+            $occupied
+        );
 
-        if ($available <= 0) {
+        if (!BookingCapacity::hasAvailableSpace(
+            (int)$room["capacity"],
+            $occupied
+        )) {
             throw new Exception("Sorry, this room is fully occupied.");
         }
 
@@ -308,9 +316,10 @@ if (!$room) {
     die("Room not found or this hostel is not available for booking.");
 }
 
-$available = max(
-    0,
-    (int)$room["capacity"] - (int)$room["occupied_spaces"]
+// Calculate available spaces using the shared helper
+$available = BookingCapacity::calculateAvailableSpaces(
+    (int)$room["capacity"],
+    (int)$room["occupied_spaces"]
 );
 
 ?>
